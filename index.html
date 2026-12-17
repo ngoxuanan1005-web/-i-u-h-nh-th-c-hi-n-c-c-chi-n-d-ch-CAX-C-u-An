@@ -557,4 +557,47 @@ function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader
 function resetData(){if(!confirm('Bạn chắc chắn muốn xóa dữ liệu hiện tại và khởi tạo dữ liệu mẫu?'))return;db=sample();selectedOfficerId='';authenticatedOfficerId='';localStorage.removeItem('cua_an_selected_officer_v1');save();renderAll();toast('Đã khởi tạo lại')}
 renderAll();
 if(!localStorage.getItem(PASSKEY)){document.getElementById('role').value='officer';openAuth(true)}else{document.getElementById('role').value='officer';renderAll();}
-</script></body></html>
+</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyCO73R4DCE4comhfhViiCF3kZ2as-jm9QM",
+    authDomain: "dieuhanhcacchiendich.firebaseapp.com",
+    databaseURL: "https://dieuhanhcacchiendich-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "dieuhanhcacchiendich",
+    storageBucket: "dieuhanhcacchiendich.firebasestorage.app",
+    messagingSenderId: "645978855226",
+    appId: "1:545978855226:web:ea3cb39940ddb6796f2a03"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const firebaseDb = firebase.database();
+
+  const _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, value) {
+    _origSetItem(key, value);
+    const safeKey = key.replace(/[.#$\[\]\/]/g, '_');
+    firebaseDb.ref('appData/' + safeKey).set({ k: key, v: value });
+  };
+
+  firebaseDb.ref('appData').on('value', (snapshot) => {
+    const data = snapshot.val();
+    if (!data) return;
+    let changed = false;
+    for (let id in data) {
+      const item = data[id];
+      if (item && item.k && localStorage.getItem(item.k) !== item.v) {
+        _origSetItem(item.k, item.v);
+        changed = true;
+      }
+    }
+    if (changed) {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+        location.reload();
+      }
+    }
+  });
+</script>
+</body></html>
